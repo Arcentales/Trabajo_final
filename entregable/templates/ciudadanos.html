@@ -1,0 +1,116 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-12">
+        <h2 class="m-0 font-header">Módulo de Ciudadanos</h2>
+        <p class="text-muted m-0">Administración de expedientes de los ciudadanos de la Provincia de Yau.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Registration Form -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4">
+            <h4 class="mb-4 font-header"><i class="fa-solid fa-user-plus text-primary me-2"></i>Registrar Ciudadano</h4>
+            
+            <form action="{{ url_for('ciudadanos') }}" method="POST" class="d-flex flex-column gap-3">
+                <!-- DNI -->
+                <div>
+                    <label for="dni" class="form-label fw-semibold text-muted text-xs">Número de DNI</label>
+                    <input type="text" id="dni" name="dni" class="form-control form-control-premium" placeholder="Ej. 71234567" maxlength="8" required>
+                    <div class="form-text text-muted" style="font-size: 0.75rem;">Debe tener 8 dígitos.</div>
+                </div>
+                
+                <!-- Nombres y Apellidos -->
+                <div>
+                    <label for="nombres" class="form-label fw-semibold text-muted text-xs">Nombres y Apellidos</label>
+                    <input type="text" id="nombres" name="nombres" class="form-control form-control-premium" placeholder="Ej. Carlos Ramos Condori" required>
+                </div>
+                
+                <!-- Dirección -->
+                <div>
+                    <label for="direccion" class="form-label fw-semibold text-muted text-xs">Dirección Residencial</label>
+                    <input type="text" id="direccion" name="direccion" class="form-control form-control-premium" placeholder="Ej. Calle Los Pinos 123, Yau" required>
+                </div>
+                
+                <!-- Teléfono -->
+                <div>
+                    <label for="telefono" class="form-label fw-semibold text-muted text-xs">Número Telefónico</label>
+                    <input type="tel" id="telefono" name="telefono" class="form-control form-control-premium" placeholder="Ej. 987654321" required>
+                </div>
+                
+                <!-- Correo -->
+                <div>
+                    <label for="correo" class="form-label fw-semibold text-muted text-xs">Correo Electrónico</label>
+                    <input type="email" id="correo" name="correo" class="form-control form-control-premium" placeholder="Ej. ciudadano@email.com" required>
+                </div>
+                
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-primary btn-premium mt-2">
+                    <i class="fa-solid fa-save me-2"></i>Guardar Ciudadano
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Citizens List -->
+    <div class="col-lg-8">
+        <div class="glass-card p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <h4 class="m-0 font-header"><i class="fa-solid fa-address-book text-primary me-2"></i>Bandeja de Ciudadanos</h4>
+                
+                <!-- Search bar -->
+                <form action="{{ url_for('ciudadanos') }}" method="GET" class="d-flex">
+                    <div class="input-group">
+                        <input type="text" name="search" class="form-control form-control-premium" placeholder="Buscar por DNI o nombres..." value="{{ search }}" style="width: 250px;">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fa-solid fa-search"></i>
+                        </button>
+                        {% if search %}
+                            <a href="{{ url_for('ciudadanos') }}" class="btn btn-outline-secondary d-flex align-items-center justify-content-center">
+                                <i class="fa-solid fa-xmark"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table custom-table">
+                    <thead>
+                        <tr>
+                            <th>DNI</th>
+                            <th>Nombres y Apellidos</th>
+                            <th>Teléfono</th>
+                            <th>Correo Electrónico</th>
+                            <th class="text-end">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if ciudadanos %}
+                            {% for c in ciudadanos %}
+                                <tr>
+                                    <td class="font-monospace fw-semibold">{{ c.dni }}</td>
+                                    <td class="fw-semibold">{{ c.nombres }}</td>
+                                    <td>{{ c.telefono }}</td>
+                                    <td>{{ c.correo }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('ciudadano_detalle', id_ciudadano=c.id_ciudadano) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                            <i class="fa-solid fa-folder-open me-1"></i> Expedientes
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">No se encontraron ciudadanos registrados.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

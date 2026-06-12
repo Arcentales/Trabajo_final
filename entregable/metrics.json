@@ -1,0 +1,123 @@
+{
+    "accuracy": 0.8041666666666667,
+    "confusion_matrix": [
+        [
+            29,
+            19,
+            1
+        ],
+        [
+            3,
+            132,
+            6
+        ],
+        [
+            3,
+            15,
+            32
+        ]
+    ],
+    "feature_importances": [
+        [
+            "carga_laboral_area",
+            0.231514784959198
+        ],
+        [
+            "dias_transcurridos",
+            0.21709400465366632
+        ],
+        [
+            "documentos_completos",
+            0.10564994486647676
+        ],
+        [
+            "cantidad_derivaciones",
+            0.1044417243043662
+        ],
+        [
+            "cantidad_documentos",
+            0.07959032896996976
+        ],
+        [
+            "historial_retrasos",
+            0.05688804904409514
+        ],
+        [
+            "tipo_tramite_Licencia de funcionamiento",
+            0.035125507494172224
+        ],
+        [
+            "tipo_tramite_Permiso de construcci\u00f3n",
+            0.0316899680809751
+        ],
+        [
+            "area_responsable_Obras",
+            0.017182800025058797
+        ],
+        [
+            "area_responsable_Desarrollo Econ\u00f3mico",
+            0.01703339538930444
+        ],
+        [
+            "area_responsable_Atenci\u00f3n al ciudadano",
+            0.016493935595862094
+        ],
+        [
+            "area_responsable_Mesa de partes",
+            0.01629919947846543
+        ],
+        [
+            "tipo_tramite_Certificado de residencia",
+            0.01629872169562256
+        ],
+        [
+            "tipo_tramite_Constancia de posesi\u00f3n",
+            0.01503781635732281
+        ],
+        [
+            "area_responsable_Catastro",
+            0.013779560953526646
+        ],
+        [
+            "tipo_tramite_Solicitud de acceso a informaci\u00f3n",
+            0.013045809287422883
+        ],
+        [
+            "tipo_tramite_Reclamo ciudadano",
+            0.012834448844494854
+        ]
+    ],
+    "report": {
+        "Alto": {
+            "precision": 0.8205128205128205,
+            "recall": 0.64,
+            "f1-score": 0.7191011235955056,
+            "support": 50.0
+        },
+        "Bajo": {
+            "precision": 0.8285714285714286,
+            "recall": 0.5918367346938775,
+            "f1-score": 0.6904761904761905,
+            "support": 49.0
+        },
+        "Medio": {
+            "precision": 0.7951807228915663,
+            "recall": 0.9361702127659575,
+            "f1-score": 0.8599348534201955,
+            "support": 141.0
+        },
+        "accuracy": 0.8041666666666667,
+        "macro avg": {
+            "precision": 0.8147549906586051,
+            "recall": 0.7226689824866117,
+            "f1-score": 0.7565040558306305,
+            "support": 240.0
+        },
+        "weighted avg": {
+            "precision": 0.8072755123056328,
+            "recall": 0.8041666666666667,
+            "f1-score": 0.795996682688984,
+            "support": 240.0
+        }
+    }
+}

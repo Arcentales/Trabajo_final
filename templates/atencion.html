@@ -1,0 +1,266 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-12">
+        <h2 class="m-0 font-header">Bandeja de Atención por Áreas</h2>
+        <p class="text-muted m-0">Acceso del personal municipal para gestionar, derivar, observar y resolver expedientes.</p>
+    </div>
+</div>
+
+<!-- Area Selector Card -->
+<div class="glass-card p-4 mb-4">
+    <form action="{{ url_for('atencion') }}" method="GET" class="row align-items-center">
+        <div class="col-md-8">
+            <label for="area_id_select" class="form-label fw-bold text-muted text-xs">Seleccione su Área Administrativa</label>
+            <select name="area_id" id="area_id_select" class="form-select form-control-premium" onchange="this.form.submit()">
+                <option value="" {% if not selected_area_id %}selected{% endif %} disabled>Elija un área para ver sus trámites...</option>
+                {% for area in areas %}
+                    <option value="{{ area.id_area }}" {% if selected_area_id == area.id_area %}selected{% endif %}>{{ area.nombre_area }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4 mt-3 mt-md-0 pt-md-4 text-md-end">
+            <span class="text-muted small"><i class="fa-solid fa-circle-info me-1"></i>Los trámites se ordenan automáticamente por prioridad y antigüedad.</span>
+        </div>
+    </form>
+</div>
+
+<!-- Active queue table -->
+{% if selected_area_id %}
+    <div class="glass-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="m-0 font-header"><i class="fa-solid fa-list-check text-primary me-2"></i>Trámites Pendientes de Atención</h4>
+            <span class="badge bg-primary fs-6">{{ tramites | length }} Expediente(s)</span>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table custom-table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Ciudadano</th>
+                        <th>Trámite</th>
+                        <th>Días transcurridos</th>
+                        <th>Prioridad IA</th>
+                        <th>Riesgo ML</th>
+                        <th>Estado Actual</th>
+                        <th class="text-end">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if tramites %}
+                        {% for t in tramites %}
+                            <tr {% if t.riesgo == 'Alto' %}style="border-left: 4px solid var(--danger);"{% endif %}>
+                                <td class="fw-bold font-monospace text-primary">{{ t.codigo_expediente }}</td>
+                                <td>{{ t.ciudadano }}<br><small class="text-muted">DNI: {{ t.ciudadano_dni }}</small></td>
+                                <td>{{ t.tipo_tramite }}</td>
+                                <td>
+                                    <span class="fw-bold {% if t.dias_transcurridos > 15 %}text-danger{% else %}text-muted{% endif %}">
+                                        {{ t.dias_transcurridos }} días
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge-custom badge-priority-{{ t.prioridad.lower() }}">
+                                        {{ t.prioridad }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge-custom badge-risk-{{ t.riesgo.lower() }}">
+                                        <i class="fa-solid {% if t.riesgo == 'Alto' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i> {{ t.riesgo }}
+                                    </span>
+                                    {% if t.riesgo == 'Alto' %}
+                                        <div class="text-danger fw-bold text-xs mt-1" style="font-size: 0.7rem;">
+                                            <i class="fa-solid fa-triangle-exclamation"></i> URGENTE
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge-custom badge-state-{{ t.estado.lower().replace(' ', '-') }}">
+                                        {{ t.estado }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-primary rounded-pill px-3" onclick="openActionModal({{ t | tojson }})">
+                                        <i class="fa-solid fa-pen-to-square me-1"></i> Procesar
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <i class="fa-solid fa-circle-check text-success fs-2 mb-2"></i>
+                                <p class="m-0">¡Felicitaciones! No hay trámites pendientes asignados a esta área.</p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% else %}
+    <div class="glass-card p-5 text-center text-muted">
+        <i class="fa-solid fa-briefcase fs-1 text-primary opacity-25 mb-3"></i>
+        <h4>Seleccione un área de trabajo</h4>
+        <p class="m-0">Por favor, elija un área en el selector superior para cargar la cola de expedientes correspondiente.</p>
+    </div>
+{% endif %}
+
+<!-- Action Modal -->
+<div class="modal fade" id="actionModal" tabindex="-1" aria-labelledby="actionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content glass-card p-2" style="background: var(--card-bg); border: 1px solid var(--card-border);">
+            <div class="modal-header border-0">
+                <h5 class="modal-title font-header" id="actionModalLabel">Procesar Expediente <span id="modalExpCode" class="text-primary font-monospace"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" onclick="closeModal()"></button>
+            </div>
+            
+            <form action="{{ url_for('atencion', area_id=selected_area_id) }}" method="POST">
+                <div class="modal-body border-0 d-flex flex-column gap-3">
+                    <input type="hidden" name="tramite_id" id="modalTramiteId">
+                    
+                    <!-- Alert Banner for high risk -->
+                    <div id="modalRiskAlert" class="alert alert-danger d-none glass-card mb-2 border-danger border-opacity-25" style="background: rgba(239, 68, 68, 0.08)">
+                        <div class="d-flex align-items-center gap-2 text-danger fw-bold">
+                            <i class="fa-solid fa-triangle-exclamation fs-5 animate-pulse"></i>
+                            <div>¡ALERTA DE RIESGO DE RETRASO! Se recomienda priorizar este expediente con urgencia.</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Info summary -->
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="text-xs text-muted mb-1">CIUDADANO</div>
+                            <div class="fw-semibold fs-6" id="modalCitizenName"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-xs text-muted mb-1">TIPO DE TRÁMITE</div>
+                            <div class="fw-semibold fs-6" id="modalTramiteType"></div>
+                        </div>
+                    </div>
+                    
+                    <hr class="text-muted opacity-25 m-0">
+                    
+                    <!-- Status selector -->
+                    <div>
+                        <label for="modalStatus" class="form-label fw-bold text-muted text-xs">Actualizar Estado</label>
+                        <select name="estado" id="modalStatus" class="form-select form-control-premium" onchange="handleStatusChange()" required>
+                            <option value="Registrado">Registrado</option>
+                            <option value="En revisión">En revisión</option>
+                            <option value="En proceso">En proceso</option>
+                            <option value="Observado">Observado</option>
+                            <option value="Derivado">Derivado</option>
+                            <option value="Aprobado">Aprobado</option>
+                            <option value="Rechazado">Rechazado</option>
+                            <option value="Finalizado">Finalizado</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Area derivation dropdown (Conditional) -->
+                    <div id="derivationGroup" class="d-none">
+                        <label for="modalDerivationArea" class="form-label fw-bold text-muted text-xs">Derivar al Área</label>
+                        <select name="area_derivacion_id" id="modalDerivationArea" class="form-select form-control-premium">
+                            <option value="" disabled selected>Seleccione área de destino...</option>
+                            {% for area in areas %}
+                                {% if area.id_area != selected_area_id %}
+                                    <option value="{{ area.id_area }}">{{ area.nombre_area }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Satisfaction Rating (Conditional on Finalizado) -->
+                    <div id="satisfactionGroup" class="d-none p-3 bg-light rounded-3">
+                        <label class="form-label fw-bold text-muted text-xs mb-2 d-block">Simular Calificación de Satisfacción Ciudadana (1-5)</label>
+                        <div class="d-flex gap-3">
+                            {% for i in range(1, 6) %}
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="satisfaccion" id="sat_{{ i }}" value="{{ i }}" {% if i == 5 %}checked{% endif %}>
+                                    <label class="form-check-label fw-bold" for="sat_{{ i }}">{{ i }} <i class="fa-solid fa-star text-warning"></i></label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Observations textarea -->
+                    <div>
+                        <label for="modalObservations" class="form-label fw-bold text-muted text-xs">Observaciones / Anotaciones</label>
+                        <textarea name="observaciones" id="modalObservations" rows="3" class="form-control form-control-premium" placeholder="Ingrese las observaciones, requerimientos o notas del expediente..."></textarea>
+                    </div>
+                    
+                    <div class="text-xs text-muted">
+                        <i class="fa-solid fa-bell me-1"></i>Esta actualización generará automáticamente notificaciones simuladas para el ciudadano.
+                    </div>
+                </div>
+                
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light border" onclick="closeModal()" style="border-radius: 10px;">Cerrar</button>
+                    <button type="submit" class="btn btn-primary btn-premium">
+                        <i class="fa-solid fa-save me-2"></i>Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let myModal;
+    
+    document.addEventListener("DOMContentLoaded", function() {
+        myModal = new bootstrap.Modal(document.getElementById('actionModal'), {
+            keyboard: false,
+            backdrop: 'static'
+        });
+    });
+
+    function openActionModal(tramite) {
+        document.getElementById('modalTramiteId').value = tramite.id_tramite;
+        document.getElementById('modalExpCode').innerText = tramite.codigo_expediente;
+        document.getElementById('modalCitizenName').innerText = tramite.ciudadano;
+        document.getElementById('modalTramiteType').innerText = tramite.tipo_tramite;
+        document.getElementById('modalStatus').value = tramite.estado;
+        document.getElementById('modalObservations').value = tramite.observaciones || '';
+        
+        // Show risk alert banner
+        const riskAlert = document.getElementById('modalRiskAlert');
+        if (tramite.riesgo === 'Alto') {
+            riskAlert.classList.remove('d-none');
+        } else {
+            riskAlert.classList.add('d-none');
+        }
+        
+        // Reset conditional views
+        handleStatusChange();
+        
+        myModal.show();
+    }
+    
+    function closeModal() {
+        myModal.hide();
+    }
+    
+    function handleStatusChange() {
+        const statusVal = document.getElementById('modalStatus').value;
+        const derivationGroup = document.getElementById('derivationGroup');
+        const satisfactionGroup = document.getElementById('satisfactionGroup');
+        
+        if (statusVal === 'Derivado') {
+            derivationGroup.classList.remove('d-none');
+            document.getElementById('modalDerivationArea').required = true;
+        } else {
+            derivationGroup.classList.add('d-none');
+            document.getElementById('modalDerivationArea').required = false;
+        }
+        
+        if (statusVal === 'Finalizado') {
+            satisfactionGroup.classList.remove('d-none');
+        } else {
+            satisfactionGroup.classList.add('d-none');
+        }
+    }
+</script>
+{% endblock %}

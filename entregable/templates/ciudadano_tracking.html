@@ -1,0 +1,217 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-12">
+        <h2 class="m-0 font-header">Consulta y Seguimiento de Trámites</h2>
+        <p class="text-muted m-0">Acceso libre para ciudadanos: Consulte el estado y observaciones de su expediente en tiempo real.</p>
+    </div>
+</div>
+
+<div class="row g-4 justify-content-center">
+    <!-- Search Box Card -->
+    <div class="col-lg-10">
+        <div class="glass-card p-4 mb-4">
+            <h4 class="mb-3 font-header"><i class="fa-solid fa-search-location text-primary me-2"></i>Consultar Expediente</h4>
+            
+            <form action="{{ url_for('tracking') }}" method="GET" class="row g-2">
+                <div class="col-md-9">
+                    <input type="text" name="query" class="form-control form-control-premium" 
+                           placeholder="Ingrese el Código del expediente (Ej. EXP-2026-0001) o DNI del ciudadano..." 
+                           value="{{ query }}" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary btn-premium w-100 h-100">
+                        <i class="fa-solid fa-magnifying-glass me-2"></i>Buscar Trámite
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Tracking Result Details -->
+        {% if tramite %}
+            <div class="row g-4">
+                <!-- Left: Status and Timeline -->
+                <div class="col-md-7">
+                    <div class="glass-card p-4 h-100">
+                        <h4 class="mb-4 font-header"><i class="fa-solid fa-timeline text-primary me-2"></i>Línea de Tiempo del Expediente</h4>
+                        
+                        <!-- Timeline steps calculation based on actual state -->
+                        {% set state = tramite.estado %}
+                        
+                        {% set step1_status = 'completed' %}
+                        {% set step2_status = 'pending' %}
+                        {% set step3_status = 'pending' %}
+                        {% set step4_status = 'pending' %}
+                        
+                        {% if state in ['En revisión', 'Derivado', 'Observado', 'En proceso', 'Aprobado', 'Rechazado', 'Finalizado'] %}
+                            {% set step1_status = 'completed' %}
+                            {% set step2_status = 'active' %}
+                        {% endif %}
+                        
+                        {% if state in ['Derivado', 'Observado', 'En proceso', 'Aprobado', 'Rechazado', 'Finalizado'] %}
+                            {% set step2_status = 'completed' %}
+                            {% set step3_status = 'active' %}
+                        {% endif %}
+                        
+                        {% if state in ['Aprobado', 'Rechazado', 'Finalizado'] %}
+                            {% set step3_status = 'completed' %}
+                            {% set step4_status = 'completed' %}
+                        {% endif %}
+                        
+                        {% if state == 'Observado' %}
+                            {% set step3_status = 'observed' %}
+                        {% endif %}
+                        
+                        <div class="timeline-premium">
+                            <!-- Step 1 -->
+                            <div class="timeline-step {{ step1_status }}">
+                                <div class="timeline-badge">
+                                    <i class="fa-solid fa-file-circle-plus"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <h6 class="m-0 fw-bold">Expediente Registrado</h6>
+                                    <div class="text-xs text-muted mb-2">Fecha: {{ tramite.fecha_ingreso }}</div>
+                                    <p class="m-0 text-sm text-muted">El expediente ha sido registrado formalmente en la mesa de partes y asignado al área correspondiente.</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Step 2 -->
+                            <div class="timeline-step {{ step2_status }}">
+                                <div class="timeline-badge">
+                                    <i class="fa-solid fa-clipboard-question"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <h6 class="m-0 fw-bold">En Evaluación y Revisión</h6>
+                                    <div class="text-xs text-muted mb-2">Área: {{ tramite.nombre_area }}</div>
+                                    <p class="m-0 text-sm text-muted">El personal calificado está revisando la legalidad, validez y completitud de la documentación cargada.</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Step 3 -->
+                            <div class="timeline-step {{ step3_status }}">
+                                <div class="timeline-badge">
+                                    {% if step3_status == 'observed' %}
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                    {% else %}
+                                        <i class="fa-solid fa-gears"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="timeline-content">
+                                    <h6 class="m-0 fw-bold">En Proceso / Elaboración</h6>
+                                    {% if state == 'Observado' %}
+                                        <span class="badge bg-danger mb-2">Observado</span>
+                                        <p class="m-0 text-sm text-danger fw-bold">El trámite tiene observaciones: {{ tramite.observaciones }}</p>
+                                        <p class="mt-2 text-xs text-muted">Favor de subsanar los requisitos para reanudar el trámite.</p>
+                                    {% else %}
+                                        <p class="m-0 text-sm text-muted">Se está elaborando el informe técnico, resolución o constancia correspondiente.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- Step 4 -->
+                            <div class="timeline-step {{ step4_status }}">
+                                <div class="timeline-badge">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <h6 class="m-0 fw-bold">Finalizado / Dictaminado</h6>
+                                    {% if tramite.fecha_finalizacion %}
+                                        <div class="text-xs text-muted mb-2">Fecha: {{ tramite.fecha_finalizacion }}</div>
+                                    {% endif %}
+                                    <p class="m-0 text-sm text-muted">El expediente ha alcanzado su estado final: {{ tramite.estado }}. Resolución emitida.</p>
+                                    
+                                    {% if tramite.satisfaccion_ciudadana %}
+                                        <div class="mt-2 text-xs text-success">
+                                            Calificación: 
+                                            {% for i in range(tramite.satisfaccion_ciudadana) %}
+                                                <i class="fa-solid fa-star text-warning"></i>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right: Information & Notifications Logs -->
+                <div class="col-md-5">
+                    <!-- Expediente detail -->
+                    <div class="glass-card p-4 mb-4">
+                        <h4 class="mb-4 font-header"><i class="fa-solid fa-circle-info text-primary me-2"></i>Resumen General</h4>
+                        
+                        <div class="d-flex flex-column gap-3 text-sm">
+                            <div class="row">
+                                <div class="col-6 text-muted font-bold text-xs">CÓDIGO EXPEDIENTE</div>
+                                <div class="col-6 text-end fw-bold font-monospace text-primary">{{ tramite.codigo_expediente }}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 text-muted font-bold text-xs">CIUDADANO</div>
+                                <div class="col-6 text-end fw-bold">{{ tramite.ciudadano }}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 text-muted font-bold text-xs">TIPO TRÁMITE</div>
+                                <div class="col-6 text-end fw-semibold text-muted">{{ tramite.tipo_tramite }}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 text-muted font-bold text-xs">ESTADO</div>
+                                <div class="col-6 text-end">
+                                    <span class="badge-custom badge-state-{{ tramite.estado.lower().replace(' ', '-') }}">
+                                        {{ tramite.estado }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 text-muted font-bold text-xs">PRIORIDAD AUTOMÁTICA</div>
+                                <div class="col-6 text-end">
+                                    <span class="badge-custom badge-priority-{{ tramite.prioridad.lower() }}">
+                                        {{ tramite.prioridad }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 text-muted font-bold text-xs">DÍAS TRANSCURRIDOS</div>
+                                <div class="col-6 text-end fw-bold">{{ tramite.dias_transcurridos }} días</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 text-muted font-bold text-xs">CANT. DERIVACIONES</div>
+                                <div class="col-6 text-end font-monospace">{{ tramite.cantidad_derivaciones }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Alert logs for the citizen -->
+                    <div class="glass-card p-4">
+                        <h5 class="mb-4 font-header"><i class="fa-solid fa-bell text-primary me-2"></i>Historial de Alertas al Ciudadano</h5>
+                        
+                        <div style="max-height: 250px; overflow-y: auto;" class="pe-2">
+                            {% if notificaciones %}
+                                {% for n in notificaciones %}
+                                    <div class="notification-card {{ n.tipo.lower() }} bg-light mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="fw-bold text-xs">
+                                                {% if n.tipo == 'SMS' %}
+                                                    <i class="fa-solid fa-mobile-screen text-warning me-1"></i> SMS Enviado
+                                                {% elif n.tipo == 'Email' %}
+                                                    <i class="fa-solid fa-envelope text-success me-1"></i> Correo Enviado
+                                                {% else %}
+                                                    <i class="fa-solid fa-bell text-danger me-1"></i> Alerta Interna
+                                                {% endif %}
+                                            </span>
+                                            <span class="text-xs text-muted font-monospace">{{ n.fecha_envio }}</span>
+                                        </div>
+                                        <p class="m-0 text-xs text-muted text-break">{{ n.mensaje }}</p>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-center text-muted text-xs my-4">No se han registrado notificaciones enviadas para este trámite.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

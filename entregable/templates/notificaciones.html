@@ -1,0 +1,62 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col-md-12">
+        <h2 class="m-0 font-header">Historial de Notificaciones</h2>
+        <p class="text-muted m-0">Registro y simulación de alertas enviadas a los ciudadanos (Email, SMS y Alertas internas).</p>
+    </div>
+</div>
+
+<div class="glass-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="m-0 font-header"><i class="fa-solid fa-paper-plane text-primary me-2"></i>Bandeja de Envíos del Sistema</h4>
+        <span class="text-muted text-xs font-monospace">Mostrando últimas 50 alertas</span>
+    </div>
+    
+    <div class="row g-3">
+        {% if notificaciones %}
+            {% for n in notificaciones %}
+                <div class="col-md-6">
+                    <div class="glass-card p-3 h-100 d-flex gap-3 align-items-start" style="border-left: 5px solid; border-left-color: {% if n.tipo == 'SMS' %}var(--warning){% elif n.tipo == 'Email' %}var(--success){% else %}var(--danger){% endif %};">
+                        
+                        <div class="icon-wrapper fs-4 px-2 mt-1">
+                            {% if n.tipo == 'SMS' %}
+                                <i class="fa-solid fa-comment-sms text-warning"></i>
+                            {% elif n.tipo == 'Email' %}
+                                <i class="fa-solid fa-envelope-open-text text-success"></i>
+                            {% else %}
+                                <i class="fa-solid fa-bell-concierge text-danger"></i>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-secondary font-monospace">{{ n.codigo_expediente }}</span>
+                                <span class="text-muted text-xs font-monospace" style="font-size: 0.75rem;">{{ n.fecha_envio }}</span>
+                            </div>
+                            
+                            <div class="fw-bold text-xs text-muted mb-1">DESTINATARIO: <span class="text-main">{{ n.ciudadano }}</span></div>
+                            <div class="text-sm text-muted mb-2 text-break">{{ n.mensaje }}</div>
+                            
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge-custom bg-light text-muted" style="font-size: 0.65rem;">
+                                    Canal: {{ n.tipo }}
+                                </span>
+                                <span class="badge-custom bg-success-light text-success" style="font-size: 0.65rem;">
+                                    <i class="fa-solid fa-check-double me-1"></i> Entregado
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12 text-center text-muted py-5">
+                <i class="fa-solid fa-paper-plane fs-1 text-primary opacity-25 mb-2"></i>
+                <p>No se registran notificaciones enviadas en el sistema municipal.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
